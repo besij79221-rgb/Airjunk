@@ -1,0 +1,126 @@
+repeat task.wait() until game:IsLoaded()
+local P=game.Players.LocalPlayer
+local RS=game:GetService("ReplicatedStorage")
+local WS=game:GetService("Workspace")
+local CommF=RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("CommF_")
+local Haki,Farm,Fruit,Grim,Full=false,false,false,false,false
+
+local function Notify(txt)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification",{Title="Blox Legend",Text=txt,Duration=3})
+    end)
+end
+
+-- GUI
+local ScreenGui=P.PlayerGui:FindFirstChild("BloxLegend_Hub") or Instance.new("ScreenGui",P.PlayerGui)
+ScreenGui.Name="BloxLegend_Hub"
+local MainFrame=Instance.new("Frame",ScreenGui)
+MainFrame.Size=UDim2.new(0,300,0,500)
+MainFrame.Position=UDim2.new(0.5,0,0.3,0)
+MainFrame.AnchorPoint=Vector2.new(0.5,0)
+MainFrame.BackgroundColor3=Color3.fromRGB(240,240,240)
+MainFrame.BorderSizePixel=2
+MainFrame.Active=true
+MainFrame.Draggable=true
+
+local function CreateButton(txt,pos,func)
+    local b=Instance.new("TextButton",MainFrame)
+    b.Size=UDim2.new(0.9,0,0,35)
+    b.Position=UDim2.new(0.05,0,pos,0)
+    b.Text=txt
+    b.TextColor3=Color3.new(0,0,0)
+    b.BackgroundColor3=Color3.fromRGB(220,220,220)
+    b.Font=Enum.Font.Gotham
+    b.TextScaled=true
+    b.MouseButton1Click:Connect(func)
+    return b
+end
+
+-- Buttons
+CreateButton("Select Pirate Team",0.05,function()
+    if CommF then pcall(function() CommF:InvokeServer("SetTeam","Pirates") end) Notify("Pirate Team Selected") end
+end)
+
+CreateButton("Enable Auto Haki",0.15,function()
+    Haki=not Haki
+    if Haki then Notify("Haki Enabled") task.spawn(function()
+        while Haki do task.wait(0.5)
+            if P.Character and not P.Character:FindFirstChild("HasBuso") and CommF then
+                pcall(function() CommF:InvokeServer("Buso") end)
+            end
+        end
+    end)
+    else Notify("Haki Disabled") end
+end)
+
+CreateButton("Equip Best Weapon",0.25,function()
+    local weapons={"katana","saber","yama","tushita","cursed","dark","spikey","dragon"}
+    for _,w in pairs(weapons) do
+        if P.Backpack:FindFirstChild(w) then P.Character.Humanoid:EquipTool(P.Backpack[w]) Notify("Equipped "..w) break end
+    end
+end)
+
+CreateButton("Auto Collect Fruits",0.35,function()
+    Fruit=not Fruit
+    if Fruit then Notify("Auto Fruits Enabled") task.spawn(function()
+        while Fruit do task.wait(0.5)
+            if WS:FindFirstChild("Fruits") and P.Character and P.Character:FindFirstChild("HumanoidRootPart") then
+                for _,f in pairs(WS.Fruits:GetChildren()) do
+                    if f:FindFirstChild("TouchInterest") then
+                        P.Character.HumanoidRootPart.CFrame=CFrame.new(f.Position+Vector3.new(0,3,0))
+                    end
+                end
+            end
+        end
+    end) else Notify("Auto Fruits Disabled") end
+end)
+
+CreateButton("Auto Grim All Worlds",0.45,function()
+    Grim=not Grim
+    if Grim then Notify("Auto Grim Enabled") task.spawn(function()
+        while Grim do task.wait(0.5)
+            if CommF then for i=1,3 do pcall(function() CommF:InvokeServer("StartGrim",i) end) end end
+        end
+    end) else Notify("Auto Grim Disabled") end
+end)
+
+CreateButton("Full Farm + Ultra Attack",0.55,function()
+    Farm=not Farm
+    if Farm then Notify("Full Farm Enabled") task.spawn(function()
+        while Farm do task.wait(0.1)
+            if P.Character and P.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp=P.Character.HumanoidRootPart
+                if CommF then pcall(function() CommF:InvokeServer("StartQuest") end) end
+                if WS:FindFirstChild("Enemies") then
+                    local target,distance=nil,math.huge
+                    for _,mob in pairs(WS.Enemies:GetChildren()) do
+                        if mob:FindFirstChild("HumanoidRootPart") and mob:FindFirstChild("Humanoid") and mob.Humanoid.Health>0 then
+                            local mag=(mob.HumanoidRootPart.Position-hrp.Position).Magnitude
+                            if mag<distance then distance=mag target=mob end
+                        end
+                    end
+                    if target then
+                        hrp.CFrame=CFrame.new(target.HumanoidRootPart.Position+Vector3.new(0,3,0))
+                        for i=1,50 do if CommF then pcall(function() CommF:InvokeServer("Attack") end) end
+                    end
+                end
+            end
+        end
+    end) else Notify("Full Farm Disabled") end
+end)
+
+CreateButton("Redeem All Codes",0.65,function()
+    if CommF then
+        local codes={"MERACLE","BLOXFRUITS","LEVELUP"}
+        for _,c in pairs(codes) do pcall(function() CommF:InvokeServer("RedeemCode",c) end) end
+        Notify("All Codes Redeemed")
+    end
+end)
+
+CreateButton("Activate All Features One Click",0.75,function()
+    Full=not Full
+    Haki,Farm,Fruit,Grim=Full,Full,Full,Full
+    Notify(Full and "SUPER MODE Activated" or "SUPER MODE Disabled")
+end)
+
+print("Hub GUI Ready")
